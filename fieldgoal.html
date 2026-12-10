@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="A timed field goal kicking game.">
+    <title>Field Goal Challenge</title>
+    <style>
+        :root {
+            color-scheme: light;
+            font-family: "Open Sans", "Segoe UI", sans-serif;
+            color: #17212b;
+            background: #eaf0f4;
+            font-synthesis: none;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            min-width: 320px;
+            min-height: 100vh;
+            margin: 0;
+            background: linear-gradient(135deg, #eaf0f4, #dce7ed);
+        }
+
+        a:focus-visible,
+        button:focus-visible {
+            outline: 3px solid #f4ba45;
+            outline-offset: 3px;
+        }
+
+        .site-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 1rem;
+            padding: 1rem clamp(1rem, 5vw, 3rem);
+            background: #fff;
+            border-bottom: 1px solid #d5dfe5;
+        }
+
+        .site-header a {
+            color: #17212b;
+            font-weight: 800;
+            text-decoration: none;
+        }
+
+        .site-header nav ul {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1.25rem;
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+
+        .site-header nav a {
+            font-size: 0.8rem;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+        }
+
+        main {
+            width: min(100% - 2rem, 1040px);
+            margin: 2rem auto;
+        }
+
+        .game-card {
+            overflow: hidden;
+            border: 1px solid #d5dfe5;
+            border-radius: 1rem;
+            background: #fff;
+            box-shadow: 0 1rem 2.5rem rgb(20 41 56 / 12%);
+        }
+
+        .game-heading {
+            padding: clamp(1.25rem, 4vw, 2rem) clamp(1.25rem, 4vw, 2.5rem) 1rem;
+        }
+
+        .eyebrow {
+            margin: 0 0 0.4rem;
+            color: #256c52;
+            font-size: 0.75rem;
+            font-weight: 800;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+        }
+
+        h1,
+        h2,
+        p {
+            margin-top: 0;
+        }
+
+        h1 {
+            margin-bottom: 0.5rem;
+            font-family: Georgia, "Times New Roman", serif;
+            font-size: clamp(2rem, 6vw, 3rem);
+            line-height: 1.1;
+        }
+
+        .intro {
+            max-width: 62ch;
+            margin-bottom: 0;
+            color: #56636d;
+            line-height: 1.55;
+        }
+
+        .scoreboard {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 0.75rem;
+            padding: 0 clamp(1.25rem, 4vw, 2.5rem) 1.25rem;
+        }
+
+        .score-tile {
+            padding: 0.8rem 1rem;
+            border-radius: 0.65rem;
+            background: #f0f4f6;
+            text-align: center;
+        }
+
+        .score-label {
+            display: block;
+            margin-bottom: 0.2rem;
+            color: #687782;
+            font-size: 0.7rem;
+            font-weight: 800;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+        }
+
+        .score-value {
+            font-size: clamp(1.4rem, 4vw, 2rem);
+            font-weight: 800;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .time-tile .score-value {
+            color: #b43333;
+        }
+
+        .stadium {
+            position: relative;
+            isolation: isolate;
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            min-height: 320px;
+            overflow: hidden;
+            background: linear-gradient(#182b48 0 56%, #137346 56% 100%);
+        }
+
+        .stadium::before,
+        .stadium::after {
+            position: absolute;
+            z-index: 1;
+            top: 1rem;
+            width: 2rem;
+            height: 2rem;
+            border-radius: 50%;
+            background: #fff5c2;
+            box-shadow: 0 0 1rem 0.5rem rgb(255 245 194 / 55%);
+            content: "";
+        }
+
+        .stadium::before {
+            left: 7%;
+        }
+
+        .stadium::after {
+            right: 7%;
+        }
+
+        .crowd {
+            position: absolute;
+            inset: 0 0 37%;
+            background-image:
+                radial-gradient(circle, #f4d36a 1.2px, transparent 1.8px),
+                radial-gradient(circle, #edf2f7 1.1px, transparent 1.8px),
+                radial-gradient(circle, #e66c58 1.2px, transparent 1.8px),
+                linear-gradient(180deg, #273c5b, #35465e);
+            background-position: 0 0, 7px 5px, 3px 8px, 0 0;
+            background-size: 18px 16px, 23px 19px, 29px 22px, 100% 100%;
+            clip-path: ellipse(125% 100% at 50% 0%);
+        }
+
+        .upper-stands {
+            position: absolute;
+            inset: 21% 0 41%;
+            border-top: 0.5rem solid rgb(255 255 255 / 12%);
+            border-bottom: 0.5rem solid rgb(0 0 0 / 18%);
+            background: linear-gradient(180deg, rgb(16 30 49 / 35%), rgb(45 61 81 / 30%));
+        }
+
+        .field {
+            position: absolute;
+            z-index: 2;
+            right: -8%;
+            bottom: -18%;
+            left: -8%;
+            height: 56%;
+            background:
+                repeating-linear-gradient(0deg, transparent 0 2.7rem, rgb(255 255 255 / 30%) 2.75rem 2.9rem),
+                linear-gradient(180deg, #18894d, #075b36);
+            transform: perspective(400px) rotateX(8deg);
+            transform-origin: top;
+        }
+
+        .field::before {
+            position: absolute;
+            inset: 0;
+            background: repeating-linear-gradient(90deg, transparent 0 12%, rgb(255 255 255 / 17%) 12.1% 12.3%, transparent 12.4% 24%);
+            content: "";
+        }
+
+        .goal-post {
+            position: absolute;
+            z-index: 4;
+            top: 27%;
+            left: 50%;
+            width: 150px;
+            height: 130px;
+            transform: translateX(-50%);
+        }
+
+        .goal-post::before {
+            position: absolute;
+            right: 0;
+            bottom: 0;
+            left: 0;
+            height: 7px;
+            background: #ffc94f;
+            box-shadow: 0 0 0.5rem rgb(255 201 79 / 70%);
+            content: "";
+        }
+
+        .goal-post::after {
+            position: absolute;
+            bottom: -38%;
+            left: calc(50% - 3px);
+            width: 6px;
+            height: 40%;
+            background: #d7a63b;
+            content: "";
+        }
+
+        .upright {
+            position: absolute;
+            bottom: 0;
+            width: 7px;
+            height: 100%;
+            background: #ffc94f;
+            box-shadow: 0 0 0.5rem rgb(255 201 79 / 70%);
+        }
+
+        .upright.left {
+            left: 0;
+        }
+
+        .upright.right {
+            right: 0;
+        }
+
+        .aim-arrow {
+            position: absolute;
+            z-index: 5;
+            bottom: calc(16% + 8px);
+            left: 50%;
+            width: clamp(105px, 20vw, 155px);
+            height: 4px;
+            border-radius: 4px;
+            background: #fff5c2;
+            box-shadow: 0 0 0.7rem rgb(255 245 194 / 90%);
+            transform: rotate(-55deg);
+            transform-origin: left center;
+        }
+
+        .aim-arrow::after {
+            position: absolute;
+            top: -5px;
+            right: -4px;
+            border-top: 7px solid transparent;
+            border-bottom: 7px solid transparent;
+            border-left: 12px solid #fff5c2;
+            content: "";
+        }
+
+        .football {
+            position: absolute;
+            z-index: 6;
+            bottom: 16%;
+            left: 50%;
+            width: 36px;
+            height: 21px;
+            border: 2px solid #6c2d13;
+            border-radius: 50%;
+            background: linear-gradient(145deg, #b85b2a, #713116);
+            box-shadow: 0 0.35rem 0.7rem rgb(0 0 0 / 35%);
+            transform: translateX(-50%) rotate(35deg);
+        }
+
+        .football::before {
+            position: absolute;
+            top: 1px;
+            bottom: 1px;
+            left: 5px;
+            width: 3px;
+            border-right: 1px solid #fff;
+            border-left: 1px solid #fff;
+            content: "";
+        }
+
+        .football::after {
+            position: absolute;
+            top: 8px;
+            left: 13px;
+            width: 8px;
+            border-top: 2px solid #fff;
+            content: "";
+        }
+
+        .football.is-kicking {
+            animation: ball-flight 1.1s cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
+        }
+
+        @keyframes ball-flight {
+            0% {
+                transform: translate(-50%, 0) rotate(35deg);
+            }
+
+            70%,
+            to {
+                transform: translate(calc(-50% + var(--flight-x)), var(--flight-y)) rotate(395deg) scale(0.4);
+            }
+        }
+
+        .meter-panel {
+            padding: 1.25rem clamp(1.25rem, 4vw, 2.5rem) 0.25rem;
+        }
+
+        .meter-header {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 1rem;
+        }
+
+        .meter-header h2 {
+            margin-bottom: 0.65rem;
+            font-size: 1rem;
+        }
+
+        .meter-value {
+            color: #256c52;
+            font-weight: 800;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .power-track {
+            position: relative;
+            height: 1.25rem;
+            overflow: hidden;
+            border: 1px solid #c5d0d7;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #a9d8bd, #e6d681 65%, #e68a76);
+        }
+
+        .power-target {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 50%;
+            width: 36%;
+            border-right: 2px solid #14583e;
+            border-left: 2px solid #14583e;
+            background: rgb(255 255 255 / 27%);
+        }
+
+        .power-marker {
+            position: absolute;
+            z-index: 1;
+            top: -3px;
+            bottom: -3px;
+            left: 0;
+            width: 5px;
+            border: 1px solid #fff;
+            border-radius: 4px;
+            background: #17212b;
+            box-shadow: 0 0 0.3rem rgb(0 0 0 / 60%);
+            transform: translateX(-50%);
+        }
+
+        .meter-labels {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 0.35rem;
+            color: #687782;
+            font-size: 0.75rem;
+        }
+
+        .game-actions {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            align-items: center;
+            gap: 1rem;
+            padding: 0.75rem clamp(1.25rem, 4vw, 2.5rem) 1.5rem;
+        }
+
+        .game-status {
+            min-height: 1.5rem;
+            margin: 0;
+            color: #46535d;
+            font-weight: 700;
+        }
+
+        .control-button {
+            min-width: 150px;
+            padding: 0.85rem 1.2rem;
+            border: 0;
+            border-radius: 0.45rem;
+            background: #176f49;
+            color: #fff;
+            font: inherit;
+            font-weight: 800;
+            cursor: pointer;
+        }
+
+        .control-button:hover:not(:disabled) {
+            background: #105b3b;
+        }
+
+        .control-button:disabled {
+            cursor: wait;
+            opacity: 0.65;
+        }
+
+        .game-footer {
+            padding: 1.25rem;
+            color: #64727c;
+            font-size: 0.85rem;
+            text-align: center;
+        }
+
+        .game-footer a {
+            color: #176f49;
+            font-weight: 700;
+        }
+
+        @media (max-width: 560px) {
+            main {
+                width: min(100% - 1rem, 1040px);
+                margin: 1rem auto;
+            }
+
+            .scoreboard {
+                gap: 0.4rem;
+            }
+
+            .score-tile {
+                padding: 0.7rem 0.35rem;
+            }
+
+            .stadium {
+                min-height: 300px;
+            }
+
+            .game-actions {
+                grid-template-columns: 1fr;
+            }
+
+            .control-button {
+                width: 100%;
+            }
+
+            .goal-post {
+                width: 125px;
+                height: 112px;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *,
+            *::before,
+            *::after {
+                scroll-behavior: auto !important;
+            }
+
+            .football.is-kicking {
+                animation-duration: 550ms;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header class="site-header">
+        <nav aria-label="Main navigation">
+            <ul>
+                <li><a href="index.html">Professional Page</a></li>
+                <li><a href="fromscratch.html">From-Scratch</a></li>
+            </ul>
+        </nav>
+    </header>
+    <main>
+        <section class="game-card" aria-labelledby="game-title">
+            <header class="game-heading">
+                <p class="eyebrow">30-second challenge</p>
+                <h1 id="game-title">Field Goal Challenge</h1>
+                <p class="intro">How many can you make before time runs out? Lock your aim, then stop the power meter in its sweet spot to kick.</p>
+            </header>
+            <div class="scoreboard" aria-label="Game scoreboard">
+                <div class="score-tile time-tile">
+                    <span class="score-label">Time</span>
+                    <span id="time-left" class="score-value">00:30</span>
+                </div>
+                <div class="score-tile">
+                    <span class="score-label">Made</span>
+                    <span id="score" class="score-value">0</span>
+                </div>
+                <div class="score-tile">
+                    <span class="score-label">High score</span>
+                    <span id="high-score" class="score-value">0</span>
+                </div>
+            </div>
+            <div id="stadium" class="stadium" data-stage="ready" aria-hidden="true">
+                <div class="crowd"></div>
+                <div class="upper-stands"></div>
+                <div class="field"></div>
+                <div class="goal-post">
+                    <span class="upright left"></span>
+                    <span class="upright right"></span>
+                </div>
+                <div id="aim-arrow" class="aim-arrow"></div>
+                <div id="football" class="football"></div>
+            </div>
+            <div class="meter-panel">
+                <div class="meter-header">
+                    <h2>Power</h2>
+                    <span id="power-value" class="meter-value">--%</span>
+                </div>
+                <div id="power-meter" class="power-track" role="progressbar" aria-label="Kick power" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                    <div class="power-target" aria-hidden="true"></div>
+                    <div id="power-marker" class="power-marker" aria-hidden="true"></div>
+                </div>
+                <div class="meter-labels">
+                    <span>Soft</span>
+                    <span>Target zone</span>
+                    <span>Full power</span>
+                </div>
+            </div>
+            <div class="game-actions">
+                <p id="game-status" class="game-status" role="status" aria-live="polite">Aim for about 90° (straight up) and 68% power. Start when you’re ready.</p>
+                <button id="control-button" class="control-button" type="button">Start challenge</button>
+            </div>
+        </section>
+    </main>
+    <footer class="game-footer">
+        <a href="fromscratch.html">Back to Favorite College Football Teams</a>
+    </footer>
+    <script>
+        (() => {
+            const duration = 30;
+            const highScoreKey = "fieldGoalChallengeHighScore";
+            const targetAngle = 90;
+            const targetPower = 68;
+            const placeholder = document.getElementById("stadium");
+            const arrow = document.getElementById("aim-arrow");
+            const football = document.getElementById("football");
+            const timeDisplay = document.getElementById("time-left");
+            const scoreDisplay = document.getElementById("score");
+            const highScoreDisplay = document.getElementById("high-score");
+            const powerValueDisplay = document.getElementById("power-value");
+            const powerMeter = document.getElementById("power-meter");
+            const powerMarker = document.getElementById("power-marker");
+            const status = document.getElementById("game-status");
+            const controlButton = document.getElementById("control-button");
+
+            let highScore = 0;
+            let score = 0;
+            let angle = targetAngle;
+            let power = targetPower;
+            let lockedAngle = targetAngle;
+            let lockedPower = targetPower;
+            let startTime = 0;
+            let running = false;
+            let stage = "ready";
+
+            try {
+                const savedScore = Number.parseInt(localStorage.getItem(highScoreKey) || "0", 10);
+                if (Number.isFinite(savedScore) && savedScore >= 0) {
+                    highScore = savedScore;
+                }
+            } catch (error) {
+                status.textContent = "High score storage is unavailable in this browser.";
+            }
+            highScoreDisplay.textContent = String(highScore);
+
+            function updatePowerMeter() {
+                powerValueDisplay.textContent = `${Math.round(power)}%`;
+                powerMeter.setAttribute("aria-valuenow", String(Math.round(power)));
+                powerMarker.style.left = `${power}%`;
+            }
+
+            function startGame() {
+                score = 0;
+                running = true;
+                stage = "aim";
+                startTime = performance.now();
+                scoreDisplay.textContent = "0";
+                timeDisplay.textContent = "00:30";
+                controlButton.disabled = false;
+                controlButton.textContent = "Lock angle";
+                placeholder.dataset.stage = stage;
+                status.textContent = "The clock is running! Click to lock your angle.";
+                football.classList.remove("is-kicking");
+                requestAnimationFrame(gameLoop);
+            }
+
+            function endGame() {
+                running = false;
+                stage = "finished";
+                placeholder.dataset.stage = stage;
+                timeDisplay.textContent = "00:00";
+                controlButton.disabled = false;
+                controlButton.textContent = "Play again";
+
+                if (score > highScore) {
+                    highScore = score;
+                    highScoreDisplay.textContent = String(highScore);
+                    try {
+                        localStorage.setItem(highScoreKey, String(highScore));
+                        status.textContent = `Time! You made ${score} ${score === 1 ? "kick" : "kicks"} and set a new high score. Play again to beat it!`;
+                    } catch (error) {
+                        status.textContent = `Time! You made ${score}. Your high score could not be saved in this browser.`;
+                    }
+                } else {
+                    status.textContent = `Time! You made ${score} ${score === 1 ? "kick" : "kicks"}. Play again to beat your high score of ${highScore}!`;
+                }
+            }
+
+            function gameLoop(now) {
+                if (!running) {
+                    return;
+                }
+
+                const secondsLeft = Math.max(0, duration - (now - startTime) / 1000);
+                timeDisplay.textContent = `00:${String(Math.ceil(secondsLeft)).padStart(2, "0")}`;
+
+                if (secondsLeft <= 0) {
+                    endGame();
+                    return;
+                }
+
+                if (stage === "aim") {
+                    angle = targetAngle + Math.sin(now * 0.0028) * 32;
+                    arrow.style.transform = `rotate(${-angle}deg)`;
+                }
+
+                if (stage === "aim" || stage === "power") {
+                    power = 50 + Math.sin(now * 0.004) * 50;
+                    updatePowerMeter();
+                }
+
+                requestAnimationFrame(gameLoop);
+            }
+
+            function makeKick() {
+                lockedPower = power;
+                stage = "flight";
+                placeholder.dataset.stage = stage;
+                controlButton.disabled = true;
+                controlButton.textContent = "Ball in the air…";
+
+                const angleError = Math.abs(lockedAngle - targetAngle);
+                const powerError = Math.abs(lockedPower - targetPower);
+                const isGood = angleError <= 10 && powerError <= 18;
+                const horizontalMiss = Math.max(-140, Math.min(140, (lockedAngle - targetAngle) * 5));
+                const flightDistance = lockedPower < targetPower - 18 ? 95 : lockedPower > targetPower + 18 ? 275 : 235;
+                const angleRadians = lockedAngle * Math.PI / 180;
+                // Project the flight along the same angle as the visual aiming arrow.
+                const horizontalFlight = flightDistance * Math.cos(angleRadians) / Math.sin(angleRadians);
+                football.style.setProperty("--flight-x", `${horizontalFlight}px`);
+                football.style.setProperty("--flight-y", `${-flightDistance}px`);
+                football.classList.remove("is-kicking");
+                void football.offsetWidth;
+                football.classList.add("is-kicking");
+
+                if (isGood) {
+                    score += 1;
+                    scoreDisplay.textContent = String(score);
+                    status.textContent = `It’s good! ${score} ${score === 1 ? "made kick" : "made kicks"} so far.`;
+                } else {
+                    const misses = [];
+                    if (angleError > 10) {
+                        misses.push(lockedAngle < targetAngle ? "aim farther left" : "aim farther right");
+                    }
+                    if (powerError > 18) {
+                        misses.push(lockedPower < targetPower ? "add more power" : "use less power");
+                    }
+                    status.textContent = `No good — ${misses.join(" and ")} next time.`;
+                }
+            }
+
+            controlButton.addEventListener("click", () => {
+                if (stage === "ready" || stage === "finished") {
+                    startGame();
+                    return;
+                }
+
+                if (stage === "aim") {
+                    lockedAngle = angle;
+                    stage = "power";
+                    placeholder.dataset.stage = stage;
+                    controlButton.textContent = "Kick!";
+                    status.textContent = `Angle locked at ${Math.round(lockedAngle)}°. Now time the power meter.`;
+                    return;
+                }
+
+                if (stage === "power") {
+                    makeKick();
+                }
+            });
+
+            football.addEventListener("animationend", () => {
+                football.classList.remove("is-kicking");
+                if (!running) {
+                    return;
+                }
+                stage = "aim";
+                placeholder.dataset.stage = stage;
+                controlButton.disabled = false;
+                controlButton.textContent = "Lock angle";
+            });
+        })();
+    </script>
+</body>
+</html>
